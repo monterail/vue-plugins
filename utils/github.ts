@@ -23,6 +23,16 @@ export function buildRawGitHubUrl(repoPath: string, branch = "main", filePath: s
   return `https://raw.githubusercontent.com/${repoPath}/${branch}/${filePath}`
 }
 
+function getParentUrl(fileUrl: string | null | undefined): string | null {
+  if (!fileUrl) return null
+  return fileUrl.slice(0, fileUrl.lastIndexOf("/") + 1)
+}
+
+// Root-relative README paths ("/docs/x.md") point at the repository root on GitHub
+function stripLeadingSlashes(path: string): string {
+  return path.replace(/^\/+/, "")
+}
+
 export function decodeBase64(base64: string): string {
   if(typeof Buffer === "function") {
     return Buffer.from(base64, "base64").toString("utf-8")
@@ -173,7 +183,12 @@ export async function fetchGitHubReadme(githubUrl: string): Promise<string> {
           headers["Authorization"] = `Bearer ${token}`
         }
 
-        const response = await $fetch<{ content: string; encoding: string }>(
+        const response = await $fetch<{
+          content: string
+          encoding: string
+          download_url?: string | null
+          html_url?: string | null
+        }>(
           buildGitHubApiUrl(repoPath, `/contents/${filename}`),
           {
             headers,
@@ -184,15 +199,20 @@ export async function fetchGitHubReadme(githubUrl: string): Promise<string> {
         if (response.content && response.encoding === "base64") {
           let content = decodeBase64(response.content)
 
+          // Many plugin repos default to master/dev/etc., so resolve against the branch
+          // GitHub actually served the README from instead of assuming "main"
+          const rawBaseUrl = getParentUrl(response.download_url) ?? buildRawGitHubUrl(repoPath, "main", "")
+          const blobBaseUrl = getParentUrl(response.html_url) ?? `https://github.com/${repoPath}/blob/main/`
+
           // Fix relative URLs in the README to point to the correct GitHub URLs
           content = content.replace(
             /!\[([^\]]*)\]\((?!https?:\/\/)([^)]+)\)/g,
-            `![$1](${buildRawGitHubUrl(repoPath, "main", "$2")})`,
+            (_, alt: string, path: string) => `![${alt}](${rawBaseUrl}${stripLeadingSlashes(path)})`,
           )
 
           content = content.replace(
             /\[([^\]]+)\]\((?!https?:\/\/)([^)]+)\.md\)/g,
-            `[$1](https://github.com/${repoPath}/blob/main/$2.md)`,
+            (_, text: string, path: string) => `[${text}](${blobBaseUrl}${stripLeadingSlashes(path)}.md)`,
           )
 
           return content
