@@ -1889,5 +1889,18 @@
       "polymorhic-components"
     ],
     "type": "community"
-  }
+  },
+  {
+    "id": "jordium-gantt",
+    "name": "Jordium Gantt Vue3",
+    "description": "Vue3 Gantt chart with powerful Resource View for task scheduling and resource planning.",
+    "category": "Gantt",
+    "packageName": "jordium-gantt-vue3",
+    "githubUrl": "https://github.com/nelson820125/jordium-gantt-vue3",
+    "npmUrl": "https://www.npmjs.com/package/jordium-gantt-vue3",
+    "documentationUrl": "https://gantt.jordium.com",
+    "author": "Nelson Li",
+    "tags": ["vue3", "typescript", "community", "gantt", "project management", "resource allocation", "scheduler", "planning", "productivity"],
+    "type": "community"
+}
 ]
